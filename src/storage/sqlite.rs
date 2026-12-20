@@ -14,7 +14,9 @@ use crate::object::Object;
 use crate::pkcs11::*;
 use crate::storage::aci::{StorageACI, StorageAuthInfo};
 use crate::storage::format::{StdStorageFormat, StorageRaw};
-use crate::storage::sqlite_common::{check_table, set_secure_delete};
+use crate::storage::sqlite_common::{
+    check_table, disable_memstatus, set_secure_delete,
+};
 use crate::storage::{Storage, StorageDBInfo, StorageTokenInfo};
 
 use itertools::Itertools;
@@ -721,6 +723,7 @@ impl StorageDBInfo for SqliteDBInfo {
     /// Creates a new SQLite storage instance, wrapping it in the standard
     /// ACI layer.
     fn new(&self, conf: &Option<String>) -> Result<Box<dyn Storage>> {
+        disable_memstatus();
         let raw_store = Box::new(SqliteStorage {
             filename: match conf {
                 Some(s) => s.clone(),

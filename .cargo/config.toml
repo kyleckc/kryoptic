@@ -1,0 +1,9 @@
+# Build the bundled SQLite without memory statistics. With them on (the
+# SQLite default), every allocation takes a single process-wide mutex, so
+# connections belonging to different slots serialize on it. kryoptic never
+# reads the statistics. This only affects the bundled build; a system
+# SQLite is covered by the runtime sqlite3_config() call in
+# src/storage/sqlite_common.rs. An externally set LIBSQLITE3_FLAGS takes
+# precedence over this default.
+[env]
+LIBSQLITE3_FLAGS = "-DSQLITE_DEFAULT_MEMSTATUS=0"

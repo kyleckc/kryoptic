@@ -4,7 +4,7 @@
 //! This module provides common utilities and error handling conversions
 //! for storage backends implemented using the `rusqlite` crate.
 
-use std::sync::MutexGuard;
+use std::sync::{MutexGuard, Once};
 
 use crate::error::{Error, Result};
 use crate::pkcs11::*;
@@ -12,6 +12,28 @@ use crate::pkcs11::*;
 use rusqlite;
 use rusqlite::types::FromSqlError;
 use rusqlite::{Error as rlError, ErrorCode};
+
+/// Disables SQLite memory statistics, once per process.
+///
+/// With statistics on (the SQLite default), every `sqlite3Malloc()` and
+/// `sqlite3_free()` takes a single process-wide mutex, so connections
+/// belonging to different slots serialize on it and multi-threaded
+/// throughput stops scaling. kryoptic never reads the statistics, so
+/// turning them off changes nothing else.
+///
+/// This must run before the first connection is opened: the option only
+/// takes effect before SQLite is initialized. If the host application
+/// already initialized SQLite, `sqlite3_config()` returns
+/// `SQLITE_MISUSE`, which is safe to ignore.
+pub fn disable_memstatus() {
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| unsafe {
+        let _ = rusqlite::ffi::sqlite3_config(
+            rusqlite::ffi::SQLITE_CONFIG_MEMSTATUS,
+            0,
+        );
+    });
+}
 
 /// Converts `rusqlite::Error` into the crate's custom `Error` type, mapping
 /// specific SQLite error codes to appropriate PKCS#11 `CK_RV` return values.

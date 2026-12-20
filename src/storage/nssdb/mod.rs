@@ -19,7 +19,9 @@ use crate::misc::{copy_sized_string, zeromem};
 use crate::object::Object;
 use crate::pkcs11::vendor::nss::*;
 use crate::pkcs11::*;
-use crate::storage::sqlite_common::{check_table, set_secure_delete};
+use crate::storage::sqlite_common::{
+    check_table, disable_memstatus, set_secure_delete,
+};
 use crate::storage::{Storage, StorageDBInfo, StorageTokenInfo};
 use crate::token::TokenFacilities;
 use crate::CSPRNG;
@@ -1587,6 +1589,7 @@ impl StorageDBInfo for NSSDBInfo {
     /// creates/opens the necessary SQLite connection(s) (attaching DB files),
     /// and returns the `NSSStorage` object.
     fn new(&self, conf: &Option<String>) -> Result<Box<dyn Storage>> {
+        disable_memstatus();
         let args = match conf {
             Some(a) => {
                 if a.starts_with("nssdb:") {
